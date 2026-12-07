@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>履歴｜voice-demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-white text-stone-600 antialiased selection:bg-stone-200">
+    <header class="bg-stone-50 pt-24 pb-16">
+        <div class="max-w-5xl mx-auto px-6 text-center">
+            <p class="text-xs tracking-[0.3em] text-stone-400">HISTORY × RUST</p>
+            <h1 class="mt-6 font-serif text-4xl md:text-6xl text-stone-800 tracking-[0.15em] leading-tight">
+                これまでの記録
+            </h1>
+            <p class="mt-8 text-sm font-light leading-loose text-stone-500">
+                サーバーに残した、文字起こしと読み上げの履歴です。読み上げた音声は、ここから聞き直せます。
+            </p>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-6 pb-24">
+        <section class="pt-20">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">01</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">履歴</h2>
+            </div>
+            <p class="mt-4 font-light leading-loose text-stone-500">
+                新しいものが上に並びます。種類で絞り込めます。
+            </p>
+
+            <div class="mt-8 flex flex-wrap items-center gap-3 text-xs tracking-widest">
+                <button data-filter="all" class="filter border border-stone-800 bg-stone-800 px-4 py-2 text-white">すべて</button>
+                <button data-filter="transcribe" class="filter border border-stone-200 px-4 py-2 text-stone-500 hover:text-stone-800">文字起こし</button>
+                <button data-filter="say" class="filter border border-stone-200 px-4 py-2 text-stone-500 hover:text-stone-800">読み上げ</button>
+                <button id="reload" class="ml-auto text-stone-400 hover:text-stone-800">再読み込み</button>
+            </div>
+
+            <p id="status" class="mt-6 min-h-6 text-sm text-stone-500"></p>
+            <ul id="list" class="mt-2 space-y-4"></ul>
+        </section>
+
+        <section class="pt-20">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">02</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">保存のしくみ</h2>
+            </div>
+            <div class="mt-8 grid gap-8 md:grid-cols-2">
+                <pre class="overflow-x-auto bg-stone-900 p-6 font-mono text-xs leading-loose text-stone-300"><code><span class="text-stone-500">// output/history.jsonl（1行に1件）</span>
+{<span class="text-emerald-300">"kind"</span>:<span class="text-emerald-300">"say"</span>,<span class="text-emerald-300">"at"</span>:1796640168,
+ <span class="text-emerald-300">"text"</span>:<span class="text-emerald-300">"こんにちは"</span>,<span class="text-emerald-300">"speaker"</span>:888753760,
+ <span class="text-emerald-300">"file"</span>:<span class="text-emerald-300">"say-1796640168.wav"</span>}
+{<span class="text-emerald-300">"kind"</span>:<span class="text-emerald-300">"transcribe"</span>,<span class="text-emerald-300">"at"</span>:1796640190,
+ <span class="text-emerald-300">"text"</span>:<span class="text-emerald-300">"こんにちは"</span>,<span class="text-emerald-300">"language"</span>:<span class="text-emerald-300">"ja"</span>,
+ <span class="text-emerald-300">"audio_secs"</span>:1.2}</code></pre>
+                <div class="overflow-hidden border border-stone-200 bg-white">
+                    <table class="w-full text-sm font-light">
+                        <thead class="border-b border-stone-200 text-left text-xs tracking-widest text-stone-400">
+                            <tr><th class="px-5 py-3 font-normal">項目</th><th class="px-5 py-3 font-normal">内容</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-stone-100 text-stone-600">
+                            <tr><td class="px-5 py-3 font-mono text-xs">追記だけ</td><td class="px-5 py-3">途中で止まっても、壊れるのは最後の1行だけ</td></tr>
+                            <tr><td class="px-5 py-3 font-mono text-xs">残るもの</td><td class="px-5 py-3">認識した文、読み上げた文、WAV のファイル名</td></tr>
+                            <tr><td class="px-5 py-3 font-mono text-xs">残らないもの</td><td class="px-5 py-3">あなたの録音そのもの</td></tr>
+                            <tr><td class="px-5 py-3 font-mono text-xs">止めるには</td><td class="px-5 py-3">config.toml の [history] enabled = false</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-stone-900 py-10 text-center">
+        <p class="text-xs tracking-widest text-stone-500">History × Rust</p>
+    </footer>
+
+    <script src="nav.js"></script>
+    <script src="history.js"></script>
+</body>
+
+</html>

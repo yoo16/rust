@@ -12,6 +12,7 @@ use axum::http::{HeaderName, header};
 use axum::response::{IntoResponse, Response};
 use tts_core::tts::create_unique;
 
+use crate::history::{Entry, now_secs};
 use crate::web::AppState;
 use crate::web::model::{ApiError, SayRequest};
 
@@ -39,6 +40,8 @@ pub async fn say(State(state): State<Arc<AppState>>, Json(req): Json<SayRequest>
         .await
         .map_err(|e| ApiError::Internal(e.to_string()))?
         .map_err(|e| ApiError::Internal(e.to_string()))?;
+
+    state.record(Entry::Say { at: now_secs(), text: req.text, speaker: req.speaker, file: name.clone() }).await;
 
     let headers = [(header::CONTENT_TYPE, "audio/wav".to_string()), (HeaderName::from_static("x-saved-as"), name)];
     Ok((headers, wav).into_response())

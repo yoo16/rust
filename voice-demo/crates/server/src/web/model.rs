@@ -26,6 +26,19 @@ impl TranscribeParams {
     }
 }
 
+/// POST /api/practice/score の結果
+#[derive(Debug, Serialize)]
+pub struct PracticeResponse {
+    /// お手本の文（送られたまま）
+    pub reference: String,
+    /// 聞き取れた文（認識結果）
+    pub heard: String,
+    #[serde(flatten)]
+    pub score: score_core::Score,
+    pub audio_secs: f64,
+    pub infer_secs: f64,
+}
+
 /// POST /api/tts/say のリクエスト
 #[derive(Debug, Deserialize)]
 pub struct SayRequest {

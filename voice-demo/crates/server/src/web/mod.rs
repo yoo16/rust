@@ -3,7 +3,7 @@
 //! | ファイル | 役割（MVC の対応） |
 //! | ---- | ---- |
 //! | model | リクエスト・エラーの型（Model） |
-//! | handlers | リクエストを受けて、stt-core / tts-core を呼ぶ（Controller） |
+//! | handlers | リクエストを受けて、各 core を呼ぶ（Controller） |
 //! | routes | パスとハンドラーの対応づけ |
 //! | state | リクエストをまたいで共有する状態 |
 //!

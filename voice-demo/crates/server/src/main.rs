@@ -21,6 +21,7 @@ use stt_core::stt::{self, Options, WhisperTranscriber};
 use tts_core::client::Client;
 use tts_core::tts::{create_unique, synthesize, wav_secs};
 use voice_server::config::Config;
+use voice_server::history::HistoryStore;
 use voice_server::web::{self, AppState};
 
 /// 音声認識（whisper）と音声合成（VOICEVOX 互換エンジン）
@@ -151,7 +152,8 @@ async fn main() -> Result<()> {
                 let model = stt::load_model(&path)?;
                 Some(web::SttState::new(Arc::new(WhisperTranscriber::new(model)), &config.stt))
             };
-            let state = AppState { stt, tts: web::TtsState::new(&config.tts)? };
+            let history = config.history.enabled.then(|| Arc::new(HistoryStore::new(&config.history.path)));
+            let state = AppState { stt, tts: web::TtsState::new(&config.tts)?, history };
             web::serve(state, &config).await
         }
         Command::Transcribe { input, model, language, threads, beam, no_timestamps, convert } => {

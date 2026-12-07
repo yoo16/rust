@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use crate::history::{Entry, HistoryStore};
 use stt_core::config::SttConfig;
 use stt_core::stt::{Options, Transcriber};
 use tokio::sync::Semaphore;
@@ -46,4 +47,19 @@ pub struct AppState {
     /// None なら音声認識は無効（モデルを読み込まずに起動した）
     pub stt: Option<SttState>,
     pub tts: TtsState,
+    /// None なら、履歴を保存しない
+    pub history: Option<Arc<HistoryStore>>,
+}
+
+impl AppState {
+    /// 履歴に1件追記する。保存に失敗しても、リクエスト自体は失敗させない（標準エラーに出すだけ）
+    pub async fn record(&self, entry: Entry) {
+        let Some(history) = self.history.clone() else { return };
+        let result = tokio::task::spawn_blocking(move || history.append(&entry)).await;
+        match result {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => eprintln!("履歴を保存できません: {e:#}"),
+            Err(e) => eprintln!("履歴の保存が異常終了しました: {e}"),
+        }
+    }
 }

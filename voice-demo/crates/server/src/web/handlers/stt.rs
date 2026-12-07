@@ -3,10 +3,13 @@
 use std::sync::Arc;
 
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::{Multipart, Query, State};
 use stt_core::audio::decode_audio;
-use stt_core::stt::Transcript;
+use stt_core::stt::{Options, Transcript};
 
+use crate::history::{Entry, now_secs};
+use crate::web::state::SttState;
 use crate::web::AppState;
 use crate::web::model::{ApiError, TranscribeParams};
 
@@ -43,7 +46,18 @@ pub async fn transcribe(
     }
 
     let opts = params.apply(&stt.defaults);
+    let language = opts.language.clone();
 
+    let result = infer(stt, data, opts).await?;
+
+    state
+        .record(Entry::Transcribe { at: now_secs(), text: result.text.clone(), language, audio_secs: result.audio_secs })
+        .await;
+    Ok(Json(result))
+}
+
+/// 音声を文字起こしする（順番待ち、変換、推論）。音声認識を使うハンドラーが共用する
+pub(super) async fn infer(stt: &SttState, data: Bytes, opts: Options) -> Result<Transcript, ApiError> {
     // 同時実行数の上限まで待つ（待っている間も、他のリクエストは受け付けられる）
     let permit = stt
         .limiter
@@ -54,13 +68,11 @@ pub async fn transcribe(
 
     // 推論は重い同期処理なので、非同期のスレッドから分離して実行する
     let transcriber = stt.transcriber.clone();
-    let result = tokio::task::spawn_blocking(move || {
+    tokio::task::spawn_blocking(move || {
         let _permit = permit; // 処理が終わるまで保持する
         let samples = decode_audio(&data).map_err(|e| ApiError::BadRequest(e.to_string()))?;
         transcriber.transcribe(&samples, &opts).map_err(|e| ApiError::Internal(e.to_string()))
     })
     .await
-    .map_err(|e| ApiError::Internal(format!("処理が異常終了しました: {e}")))??;
-
-    Ok(Json(result))
+    .map_err(|e| ApiError::Internal(format!("処理が異常終了しました: {e}")))?
 }

@@ -4,6 +4,7 @@ const links = [
   ['stt.html', '音声認識'],
   ['tts.html', '音声合成'],
   ['talk.html', '対話'],
+  ['history.html', '履歴'],
 ];
 const here = location.pathname.split('/').pop() || 'index.html';
 const nav = document.createElement('nav');

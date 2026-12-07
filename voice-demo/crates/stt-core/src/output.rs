@@ -42,8 +42,8 @@ mod tests {
         Transcript {
             text: "こんにちは今日は".to_string(),
             segments: vec![
-                Segment { start: 0.0, end: 1.5, text: "こんにちは".to_string() },
-                Segment { start: 1.5, end: 61.25, text: "今日は".to_string() },
+                Segment { start: 0.0, end: 1.5, text: "こんにちは".to_string(), words: vec![] },
+                Segment { start: 1.5, end: 61.25, text: "今日は".to_string(), words: vec![] },
             ],
             audio_secs: 61.25,
             infer_secs: 3.0,

@@ -32,12 +32,42 @@ impl From<&TranscribeConfig> for Options {
     }
 }
 
+/// 1 単語と、認識の確信度
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Word {
+    pub text: String,
+    /// 0〜1。単語を作るトークンのうち、最も低いもの
+    pub prob: f32,
+}
+
 /// 1 区間の結果（時刻は秒）
 #[derive(Debug, Clone, Serialize)]
 pub struct Segment {
     pub start: f64,
     pub end: f64,
     pub text: String,
+    /// 単語ごとの確信度（英語のように、空白で区切る言語向け）
+    pub words: Vec<Word>,
+}
+
+/// トークン（文字の断片と確信度）の列を、単語にまとめる。
+/// 先頭に空白があるトークンから、新しい単語が始まる。句読点だけのトークンは、確信度に含めない。
+pub fn group_words<'a>(tokens: impl IntoIterator<Item = (&'a str, f32)>) -> Vec<Word> {
+    let mut words: Vec<Word> = Vec::new();
+    for (text, prob) in tokens {
+        let has_letters = text.chars().any(|c| c.is_alphanumeric());
+        match words.last_mut() {
+            Some(last) if !text.starts_with(' ') => {
+                last.text.push_str(text);
+                if has_letters {
+                    last.prob = last.prob.min(prob);
+                }
+            }
+            _ if text.trim().is_empty() => {}
+            _ => words.push(Word { text: text.trim().to_string(), prob }),
+        }
+    }
+    words
 }
 
 /// 文字起こし全体の結果
@@ -108,11 +138,21 @@ pub fn transcribe(model: &Model, samples: &[f32], opts: &Options) -> Result<Tran
     let infer_secs = t.elapsed().as_secs_f64();
 
     let mut segments = Vec::new();
+    let eot = model.token_eot(); // これ以上の ID は、特別なトークン（時刻、言語など）
     for seg in state.as_iter() {
+        let mut tokens = Vec::new();
+        for i in 0..seg.n_tokens() {
+            let Some(token) = seg.get_token(i) else { continue };
+            if token.token_id() >= eot {
+                continue;
+            }
+            tokens.push((token.to_str_lossy()?.into_owned(), token.token_probability()));
+        }
         segments.push(Segment {
             start: seg.start_timestamp() as f64 / 100.0,
             end: seg.end_timestamp() as f64 / 100.0,
             text: seg.to_str_lossy()?.trim().to_string(),
+            words: group_words(tokens.iter().map(|(t, p)| (t.as_str(), *p))),
         });
     }
     let text = segments.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join("");
@@ -142,5 +182,17 @@ mod tests {
             ..TranscribeConfig::default()
         };
         assert_eq!(Options::from(&auto).language, None);
+    }
+
+    #[test]
+    fn test_group_words() {
+        // " Hel" "lo" "," " world" "." → Hello, と world.
+        let words = group_words([(" Hel", 0.9), ("lo", 0.4), (",", 0.1), (" world", 0.8), (".", 0.2)]);
+        assert_eq!(
+            words,
+            vec![Word { text: "Hello,".into(), prob: 0.4 }, Word { text: "world.".into(), prob: 0.8 }]
+        );
+        assert!(group_words([]).is_empty());
+        assert!(group_words([(" ", 0.5)]).is_empty(), "空白だけは単語にしない");
     }
 }

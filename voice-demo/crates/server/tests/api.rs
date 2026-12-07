@@ -12,11 +12,12 @@ use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
 use serde_json::Value;
 use stt_core::config::SttConfig;
-use stt_core::stt::{Options, Segment, Transcriber, Transcript};
+use stt_core::stt::{Options, Segment, Transcriber, Transcript, Word};
 use tower::ServiceExt;
 use tts_core::client::{Speaker, Style};
 use tts_core::tts::Synthesizer;
 use voice_server::config::ServerConfig;
+use voice_server::history::HistoryStore;
 use voice_server::web::{AppState, SttState, TtsState, router};
 
 // ---- 偽物 ----
@@ -25,6 +26,8 @@ use voice_server::web::{AppState, SttState, TtsState, router};
 #[derive(Default)]
 struct FakeTranscriber {
     seen: Mutex<Vec<(usize, Options)>>,
+    /// 聞き取った単語（発音練習のテスト用）
+    words: Vec<Word>,
 }
 
 impl Transcriber for FakeTranscriber {
@@ -32,7 +35,7 @@ impl Transcriber for FakeTranscriber {
         self.seen.lock().unwrap().push((samples.len(), opts.clone()));
         Ok(Transcript {
             text: "こんにちは".into(),
-            segments: vec![Segment { start: 0.0, end: 1.0, text: "こんにちは".into() }],
+            segments: vec![Segment { start: 0.0, end: 1.0, text: "こんにちは".into(), words: self.words.clone() }],
             audio_secs: 1.0,
             infer_secs: 0.1,
             rtf: 0.1,
@@ -72,21 +75,28 @@ struct Harness {
     transcriber: Arc<FakeTranscriber>,
     synthesizer: Arc<FakeSynthesizer>,
     out_dir: tempfile::TempDir,
+    history: Arc<HistoryStore>,
     _public: tempfile::TempDir, // 画面のフォルダ。テストの間だけ残す
 }
 
 fn harness(stt_enabled: bool, synth_fails: bool) -> Harness {
-    let transcriber = Arc::new(FakeTranscriber::default());
+    harness_with(stt_enabled, synth_fails, FakeTranscriber::default())
+}
+
+fn harness_with(stt_enabled: bool, synth_fails: bool, fake: FakeTranscriber) -> Harness {
+    let transcriber = Arc::new(fake);
     let synthesizer = Arc::new(FakeSynthesizer { fail: synth_fails, ..Default::default() });
     let out_dir = tempfile::tempdir().unwrap();
+    let history = Arc::new(HistoryStore::new(out_dir.path().join("out/history.jsonl")));
     let state = AppState {
         stt: stt_enabled.then(|| SttState::new(transcriber.clone(), &SttConfig::default())),
         tts: TtsState { synthesizer: synthesizer.clone(), out_dir: out_dir.path().join("out") },
+        history: Some(history.clone()),
     };
     let public = tempfile::tempdir().unwrap();
     std::fs::write(public.path().join("index.html"), "<h1>home</h1>").unwrap();
     let server = ServerConfig { public: public.path().to_path_buf(), ..ServerConfig::default() };
-    Harness { app: router(state, &server), transcriber, synthesizer, out_dir, _public: public }
+    Harness { app: router(state, &server), transcriber, synthesizer, out_dir, history, _public: public }
 }
 
 async fn send(app: &Router, req: Request<Body>) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
@@ -113,6 +123,21 @@ fn wav_bytes() -> Vec<u8> {
     }
     writer.finalize().unwrap();
     cursor.into_inner()
+}
+
+/// multipart/form-data に、ファイルと、文字のフィールドを入れる
+fn upload_with_text(uri: &str, data: &[u8], text: Option<&str>) -> Request<Body> {
+    let boundary = "XBOUNDARY";
+    let mut body = format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\nContent-Type: audio/wav\r\n\r\n").into_bytes();
+    body.extend_from_slice(data);
+    if let Some(text) = text {
+        body.extend_from_slice(format!("\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"text\"\r\n\r\n{text}").as_bytes());
+    }
+    body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    Request::post(uri)
+        .header(header::CONTENT_TYPE, format!("multipart/form-data; boundary={boundary}"))
+        .body(Body::from(body))
+        .unwrap()
 }
 
 /// multipart/form-data で、指定の名前のフィールドにファイルを入れる
@@ -256,6 +281,7 @@ async fn stt_upload_over_limit_is_rejected() {
     let state = AppState {
         stt: Some(SttState::new(transcriber.clone(), &SttConfig::default())),
         tts: TtsState { synthesizer: Arc::new(FakeSynthesizer::default()), out_dir: "unused".into() },
+        history: None,
     };
     let server = ServerConfig { max_upload_mb: 1, ..ServerConfig::default() };
     let app = router(state, &server);
@@ -263,4 +289,150 @@ async fn stt_upload_over_limit_is_rejected() {
     let (status, ..) = send(&app, upload("/api/stt/transcribe", "file", &big)).await;
     assert!(status.is_client_error(), "上限を超えたら拒否: {status}");
     assert!(transcriber.seen.lock().unwrap().is_empty());
+}
+
+// ---- 履歴 ----
+
+#[tokio::test]
+async fn history_records_say_and_transcribe_newest_first() {
+    let h = harness(true, false);
+    let (_, headers, _) = send(&h.app, json_post("/api/tts/say", r#"{"text":"こんにちは","speaker":7}"#)).await;
+    let saved = headers["x-saved-as"].to_str().unwrap().to_string();
+    send(&h.app, upload("/api/stt/transcribe?language=en", "file", &wav_bytes())).await;
+
+    let (status, _, body) = send(&h.app, Request::get("/api/history").body(Body::empty()).unwrap()).await;
+    assert_eq!(status, StatusCode::OK);
+    let v = json(&body);
+    assert_eq!(v.as_array().unwrap().len(), 2);
+    // 新しい順: 認識、読み上げ
+    assert_eq!(v[0]["kind"], "transcribe");
+    assert_eq!(v[0]["text"], "こんにちは");
+    assert_eq!(v[0]["language"], "en");
+    assert_eq!(v[1]["kind"], "say");
+    assert_eq!(v[1]["speaker"], 7);
+    assert_eq!(v[1]["file"], saved.as_str(), "保存した WAV の名前が残る");
+
+    // ファイルとして、1行1件で残っている
+    let text = std::fs::read_to_string(h.out_dir.path().join("out/history.jsonl")).unwrap();
+    assert_eq!(text.lines().count(), 2);
+}
+
+#[tokio::test]
+async fn history_limit_and_saved_wav_is_served() {
+    let h = harness(false, false);
+    let mut last = String::new();
+    for _ in 0..3 {
+        let (_, headers, _) = send(&h.app, json_post("/api/tts/say", r#"{"text":"a","speaker":1}"#)).await;
+        last = headers["x-saved-as"].to_str().unwrap().to_string();
+    }
+    let (_, _, body) = send(&h.app, Request::get("/api/history?limit=2").body(Body::empty()).unwrap()).await;
+    assert_eq!(json(&body).as_array().unwrap().len(), 2);
+    assert_eq!(json(&body)[0]["file"], last.as_str());
+
+    // 履歴の画面から、保存した音声を再生できる
+    let (status, _, wav) = send(&h.app, Request::get(format!("/output/{last}")).body(Body::empty()).unwrap()).await;
+    assert_eq!((status, wav.as_slice()), (StatusCode::OK, b"RIFF-fake-wav".as_slice()));
+}
+
+#[tokio::test]
+async fn history_ignores_failures_and_bad_input() {
+    let h = harness(true, true);
+    send(&h.app, json_post("/api/tts/say", r#"{"text":"a","speaker":1}"#)).await; // エンジン失敗
+    send(&h.app, json_post("/api/tts/say", r#"{"text":" ","speaker":1}"#)).await; // 空
+    send(&h.app, upload("/api/stt/transcribe", "other", &wav_bytes())).await; // file なし
+    assert!(h.history.list(10).unwrap().is_empty(), "成功したものだけを残す");
+}
+
+#[tokio::test]
+async fn history_write_failure_does_not_break_the_request() {
+    let dir = tempfile::tempdir().unwrap();
+    // 保存先の「フォルダ」の場所に、ファイルを置いて、書き込めない状態にする
+    std::fs::write(dir.path().join("blocked"), b"x").unwrap();
+    let state = AppState {
+        stt: None,
+        tts: TtsState { synthesizer: Arc::new(FakeSynthesizer::default()), out_dir: dir.path().join("out") },
+        history: Some(Arc::new(HistoryStore::new(dir.path().join("blocked/history.jsonl")))),
+    };
+    let app = router(state, &ServerConfig::default());
+    let (status, ..) = send(&app, json_post("/api/tts/say", r#"{"text":"a","speaker":1}"#)).await;
+    assert_eq!(status, StatusCode::OK, "履歴が書けなくても、合成の結果は返す");
+}
+
+#[tokio::test]
+async fn history_disabled_returns_empty_list() {
+    let state = AppState {
+        stt: None,
+        tts: TtsState { synthesizer: Arc::new(FakeSynthesizer::default()), out_dir: tempfile::tempdir().unwrap().path().join("o") },
+        history: None,
+    };
+    let app = router(state, &ServerConfig::default());
+    send(&app, json_post("/api/tts/say", r#"{"text":"a","speaker":1}"#)).await;
+    let (status, _, body) = send(&app, Request::get("/api/history").body(Body::empty()).unwrap()).await;
+    assert_eq!((status, body.as_slice()), (StatusCode::OK, b"[]".as_slice()));
+}
+
+// ---- 発音練習 ----
+
+fn heard_words() -> Vec<Word> {
+    vec![
+        Word { text: "I".into(), prob: 0.9 },
+        Word { text: "light".into(), prob: 0.8 },
+        Word { text: "apples.".into(), prob: 0.3 },
+    ]
+}
+
+#[tokio::test]
+async fn practice_score_compares_with_reference() {
+    let h = harness_with(true, false, FakeTranscriber { words: heard_words(), ..Default::default() });
+    let (status, _, body) =
+        send(&h.app, upload_with_text("/api/practice/score", &wav_bytes(), Some("I like apples"))).await;
+    assert_eq!(status, StatusCode::OK);
+    let v = json(&body);
+    assert_eq!(v["reference"], "I like apples");
+    assert_eq!(v["total"], 3);
+    assert_eq!((v["wrong"].as_u64(), v["shaky"].as_u64()), (Some(1), Some(1)));
+    let statuses: Vec<&str> = v["words"].as_array().unwrap().iter().map(|w| w["status"].as_str().unwrap()).collect();
+    assert_eq!(statuses, ["match", "wrong", "shaky"]);
+    assert_eq!(v["words"][1]["reference"], "like");
+    assert_eq!(v["words"][1]["heard"], "light");
+    assert_eq!(v["percent"], 50, "100 × (1 − (wrong 1 + shaky 0.5) ÷ 3 語)");
+
+    // 英語の練習なので、設定が ja でも、言語は en で認識する
+    assert_eq!(h.transcriber.seen.lock().unwrap()[0].1.language.as_deref(), Some("en"));
+}
+
+#[tokio::test]
+async fn practice_shaky_threshold_can_be_changed_by_query() {
+    let h = harness_with(true, false, FakeTranscriber { words: heard_words(), ..Default::default() });
+    let shaky = |uri: &str| {
+        let req = upload_with_text(uri, &wav_bytes(), Some("I like apples"));
+        let app = h.app.clone();
+        async move { json(&send(&app, req).await.2)["shaky"].as_u64().unwrap() }
+    };
+    // 既定（0.85）: apples（0.3）と I（0.9 は超える）→ apples だけがあやしい。light は別の単語なので数えない
+    assert_eq!(shaky("/api/practice/score").await, 1);
+    assert_eq!(shaky("/api/practice/score?shaky_below=0.95").await, 2, "しきい値を上げると、I もあやしい");
+    assert_eq!(shaky("/api/practice/score?shaky_below=0.1").await, 0, "下げると、あやしい単語はなくなる");
+}
+
+#[tokio::test]
+async fn practice_score_rejects_bad_input() {
+    let h = harness(true, false);
+    let (status, _, body) = send(&h.app, upload_with_text("/api/practice/score", &wav_bytes(), None)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(json(&body)["error"].as_str().unwrap().contains("text"));
+
+    let (status, ..) = send(&h.app, upload_with_text("/api/practice/score", &wav_bytes(), Some("  "))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    let (status, ..) = send(&h.app, upload_with_text("/api/practice/score", b"", Some("hello"))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(h.transcriber.seen.lock().unwrap().is_empty(), "不正な入力では推論を呼ばない");
+}
+
+#[tokio::test]
+async fn practice_score_needs_stt() {
+    let h = harness(false, false);
+    let (status, ..) = send(&h.app, upload_with_text("/api/practice/score", &wav_bytes(), Some("hello"))).await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
 }

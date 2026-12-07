@@ -5,6 +5,7 @@
 //! | [server] | このクレート（待ち受け、アップロード上限、画面のフォルダ） |
 //! | [stt] | stt-core（モデル、文字起こし、同時実行数） |
 //! | [tts] | tts-core（エンジン、声、保存先） |
+//! | [history] | このクレート（履歴の保存先と、保存するかどうか） |
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -24,6 +25,7 @@ pub struct Config {
     pub server: ServerConfig,
     pub stt: SttConfig,
     pub tts: TtsConfig,
+    pub history: HistoryConfig,
 }
 
 /// HTTP サーバーの設定
@@ -34,6 +36,21 @@ pub struct ServerConfig {
     pub max_upload_mb: usize,
     /// 画面（HTML と JS）を置くフォルダ
     pub public: PathBuf,
+}
+
+/// 履歴の設定（認識した文と、読み上げた文を JSON Lines で追記する）
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct HistoryConfig {
+    /// false なら、何も保存しない
+    pub enabled: bool,
+    pub path: PathBuf,
+}
+
+impl Default for HistoryConfig {
+    fn default() -> Self {
+        Self { enabled: true, path: PathBuf::from("output/history.jsonl") }
+    }
 }
 
 impl Default for ServerConfig {
@@ -90,6 +107,15 @@ mod tests {
         assert_eq!(c.tts.voice.speaker, Some(3));
         assert_eq!(c.server.addr.port(), 3000); // 書かなければ既定値
         assert_eq!(c.stt.concurrency, 1);
+    }
+
+    #[test]
+    fn test_history_defaults_and_override() {
+        let c = Config::default();
+        assert!(c.history.enabled);
+        assert_eq!(c.history.path, PathBuf::from("output/history.jsonl"));
+        let c = Config::parse("[history]\nenabled = false\n").unwrap();
+        assert!(!c.history.enabled);
     }
 
     #[test]

@@ -43,3 +43,8 @@ speed = 1.0       # 話す速さ
 pitch = 0.0       # 声の高さ
 intonation = 1.0  # 抑揚
 volume = 1.0      # 音量
+
+[history]
+# 認識した文と、読み上げた文を、JSON Lines（1行に1件）で追記します。false なら保存しません
+enabled = true
+path = "output/history.jsonl"
