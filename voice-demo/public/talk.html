@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>対話｜voice-demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-white text-stone-600 antialiased selection:bg-stone-200">
+    <header class="bg-stone-50 pt-24 pb-16">
+        <div class="max-w-5xl mx-auto px-6 text-center">
+            <p class="text-xs tracking-[0.3em] text-stone-400">TALK × RUST</p>
+            <h1 class="mt-6 font-serif text-4xl md:text-6xl text-stone-800 tracking-[0.15em] leading-tight">
+                話しかけると、声で返る
+            </h1>
+            <p class="mt-8 text-sm font-light leading-loose text-stone-500">
+                マイクで話すと、音声認識で文字にし、選んだ声で読み上げ直します。<br class="hidden md:inline">
+                2つの機能を、順番につなぐだけのページです。
+            </p>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-6 pb-24">
+
+        <!-- 01 設定と録音 -->
+        <section class="pt-20">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">01</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">話しかける</h2>
+            </div>
+            <p class="mt-4 font-light leading-loose text-stone-500">
+                返事の声と、話す言語を選び、録音ボタンを押して話します。もう一度押すと録音が止まり、続けて文字起こしと読み上げを行います。
+            </p>
+
+            <div class="mt-8 flex flex-wrap items-end gap-4 border border-stone-200 bg-white p-6">
+                <label class="min-w-56 flex-1 text-xs tracking-widest text-stone-400">返事の声
+                    <select id="speaker"
+                        class="mt-2 block h-10 w-full border border-stone-200 bg-white px-3 text-sm text-stone-700">
+                        <option>読み込み中…</option>
+                    </select>
+                </label>
+                <label class="text-xs tracking-widest text-stone-400">言語
+                    <select id="language"
+                        class="mt-2 block h-10 border border-stone-200 bg-white px-3 text-sm text-stone-700">
+                        <option value="ja">日本語</option>
+                        <option value="en">英語</option>
+                        <option value="auto">自動判定</option>
+                    </select>
+                </label>
+                <button id="record-btn"
+                    class="h-10 bg-stone-800 px-8 text-xs tracking-widest text-white transition-colors hover:bg-stone-600 disabled:cursor-not-allowed disabled:bg-stone-300">
+                    録音開始
+                </button>
+                <span id="record-time" class="h-10 font-mono text-sm leading-10 text-stone-500"></span>
+            </div>
+
+            <!-- 進み具合 -->
+            <ol class="mt-6 grid gap-px bg-stone-200 text-center text-xs tracking-widest sm:grid-cols-3">
+                <li id="step-rec" class="bg-white py-3 text-stone-300">① 録音</li>
+                <li id="step-stt" class="bg-white py-3 text-stone-300">② 文字起こし</li>
+                <li id="step-tts" class="bg-white py-3 text-stone-300">③ 読み上げ</li>
+            </ol>
+            <p id="status" class="mt-4 min-h-6 text-sm text-stone-500"></p>
+        </section>
+
+        <!-- 02 やりとり -->
+        <section class="pt-20">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">02</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">やりとり</h2>
+            </div>
+            <p class="mt-4 font-light leading-loose text-stone-500">
+                新しいものが上に並びます。認識が違っていたら、文を直して「読み上げ直す」を押せます。
+            </p>
+            <p id="empty" class="mt-8 text-sm text-stone-400">まだ何もありません。</p>
+            <ul id="log" class="mt-8 space-y-6"></ul>
+        </section>
+
+        <!-- 03 仕組み -->
+        <section class="pt-20">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">03</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">仕組み</h2>
+            </div>
+            <div class="mt-8 grid gap-8 md:grid-cols-2">
+                <pre class="overflow-x-auto bg-stone-900 p-6 font-mono text-xs leading-loose text-stone-300"><code><span class="text-stone-500">// public/talk.js（JavaScript）</span>
+<span class="text-amber-200">const</span> { text } = <span class="text-amber-200">await</span> transcribe(recording)
+<span class="text-amber-200">const</span> wav = <span class="text-amber-200">await</span> say(text, speaker)
+play(wav)</code></pre>
+                <div class="overflow-hidden border border-stone-200 bg-white">
+                    <table class="w-full text-sm font-light">
+                        <thead class="border-b border-stone-200 text-left text-xs tracking-widest text-stone-400">
+                            <tr>
+                                <th class="px-5 py-3 font-normal">手順</th>
+                                <th class="px-5 py-3 font-normal">使う API</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-stone-100 text-stone-600">
+                            <tr><td class="px-5 py-3">① 録音</td><td class="px-5 py-3 font-mono text-xs">ブラウザの MediaRecorder</td></tr>
+                            <tr><td class="px-5 py-3">② 文字起こし</td><td class="px-5 py-3 font-mono text-xs">POST /api/stt/transcribe</td></tr>
+                            <tr><td class="px-5 py-3">③ 読み上げ</td><td class="px-5 py-3 font-mono text-xs">POST /api/tts/say</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="mt-6 text-xs text-stone-400">
+                サーバーに新しい API はありません。既存の2つを、ブラウザが順番に呼んでいます。音声認識を <code>--no-stt</code> で無効にしていると、このページは使えません。マイクは localhost と HTTPS でだけ使えます。
+            </p>
+        </section>
+    </main>
+
+    <footer class="bg-stone-900 py-10 text-center">
+        <p class="text-xs tracking-widest text-stone-500">Talk × Rust</p>
+    </footer>
+
+    <script src="nav.js"></script>
+    <script type="module" src="talk.js"></script>
+</body>
+
+</html>

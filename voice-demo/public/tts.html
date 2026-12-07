@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音声合成 × Rust</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-white text-stone-600 antialiased selection:bg-stone-200">
+    <!-- ヒーロー -->
+    <header class="bg-stone-50 pt-24 pb-16">
+        <div class="max-w-5xl mx-auto px-6 text-center">
+            <p class="text-xs tracking-[0.3em] text-stone-400">TEXT TO SPEECH × RUST</p>
+            <h1 class="mt-6 font-serif text-4xl md:text-6xl text-stone-800 tracking-[0.15em] leading-tight">
+                文字を声にする
+            </h1>
+            <p class="mt-8 text-sm font-light leading-loose text-stone-500">
+                声を選んでセリフを送ると、Rust のサーバーが音声合成エンジンに依頼し、できた音声を再生します。<br class="hidden md:inline">
+                音声を作るのはエンジンで、サーバーは受け渡しだけを担当します。
+            </p>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-6 pb-24">
+
+        <!-- 01 声を選ぶ -->
+        <section class="pt-20">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-3xl text-stone-300">01</span>
+                <h2 class="font-serif text-2xl text-stone-800 tracking-widest">声を選ぶ</h2>
+            </div>
+            <p class="mt-4 text-sm font-light leading-loose text-stone-500">
+                エンジンが持つ話者とスタイル（ノーマル、あまあま など）の一覧です。選んだ声は、次に開いたときも覚えています。
+            </p>
+            <select id="speaker" class="mt-6 w-full border border-stone-300 bg-white px-4 py-3 text-sm focus:outline-none focus:border-stone-500">
+                <option>読み込み中…</option>
+            </select>
+        </section>
+
+        <!-- 02 セリフを送る -->
+        <section class="pt-20">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-3xl text-stone-300">02</span>
+                <h2 class="font-serif text-2xl text-stone-800 tracking-widest">セリフを送る</h2>
+            </div>
+            <p class="mt-4 text-sm font-light leading-loose text-stone-500">
+                読み上げるテキストを入力します。Ctrl（Mac は ⌘）+ Enter でも送信できます。
+            </p>
+            <textarea id="text" rows="6" placeholder="こんにちは。今日は Rust で音声合成を試します。"
+                class="mt-6 w-full border border-stone-300 px-4 py-3 text-sm leading-relaxed focus:outline-none focus:border-stone-500"></textarea>
+            <button id="send"
+                class="mt-4 w-full bg-stone-800 px-6 py-3 text-sm tracking-widest text-white hover:bg-stone-700 disabled:opacity-50">
+                送信して再生
+            </button>
+            <p id="status" class="mt-4 min-h-6 text-sm text-stone-500"></p>
+        </section>
+
+        <!-- 03 結果 -->
+        <section class="pt-20">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-3xl text-stone-300">03</span>
+                <h2 class="font-serif text-2xl text-stone-800 tracking-widest">聞く・保存する</h2>
+            </div>
+            <p class="mt-4 text-sm font-light leading-loose text-stone-500">
+                できた音声は、ここで聞き直せます。サーバーの保存先フォルダ（既定は output/）にも、同名にならないよう自動で保存されます。
+            </p>
+            <audio id="player" controls class="mt-6 w-full"></audio>
+            <a id="download" class="mt-4 hidden border border-stone-300 px-6 py-3 text-center text-sm tracking-widest hover:bg-stone-50">WAV をダウンロード</a>
+            <p id="saved" class="mt-4 text-xs text-stone-400"></p>
+        </section>
+
+        <!-- 仕組み -->
+        <section class="pt-20">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-3xl text-stone-300">—</span>
+                <h2 class="font-serif text-2xl text-stone-800 tracking-widest">仕組み</h2>
+            </div>
+            <ol class="mt-6 space-y-3 text-sm font-light leading-loose text-stone-500">
+                <li>1. ブラウザが、声のIDとテキストを <code>POST /api/tts/say</code> で送る</li>
+                <li>2. サーバーが、エンジンの <code>/audio_query</code> で読み・アクセントを作る</li>
+                <li>3. サーバーが、エンジンの <code>/synthesis</code> で WAV を作る</li>
+                <li>4. WAV をブラウザに返し、プレーヤーで再生する</li>
+            </ol>
+            <p class="mt-6 text-xs text-stone-400">
+                声（モデル）ごとに、商用利用や配布の条件が違います。音声を公開する前に、規約を確認してください。
+            </p>
+        </section>
+    </main>
+
+    <script src="nav.js"></script>
+    <script src="tts.js"></script>
+</body>
+
+</html>

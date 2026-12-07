@@ -1,0 +1,18 @@
+# ビルド成果物（どの階層の子プロジェクトにも効く）
+target/
+node_modules/
+public/pkg/
+
+# 大きなファイル・生成物
+*.bin
+.DS_Store
+
+# サンプルのデータ（画像・音声）は git で管理しない。各プロジェクトの README の手順で用意する
+samples/
+/image-converter/out/
+
+# wasm の git 履歴の退避（元の履歴を残してある）
+.git.bak/
+
+# エディタ
+.vscode/

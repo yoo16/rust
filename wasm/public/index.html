@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ja" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rust × WebAssembly</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-white text-stone-600 antialiased selection:bg-stone-200">
+    <!-- ナビゲーション -->
+    <nav class="fixed top-0 left-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-stone-100">
+        <div class="max-w-5xl mx-auto px-6 flex justify-between items-center h-16">
+            <a href="#top" class="font-serif text-xl tracking-widest text-stone-800">Rust × Wasm</a>
+            <div class="hidden md:flex space-x-10 text-xs tracking-widest">
+                <a href="#hello" class="hover:text-stone-900 transition-colors">HELLO</a>
+                <a href="#add" class="hover:text-stone-900 transition-colors">ADD</a>
+                <a href="#contrast" class="hover:text-stone-900 transition-colors">CONTRAST</a>
+                <a href="#palette" class="hover:text-stone-900 transition-colors">PALETTE</a>
+                <a href="#gradient" class="hover:text-stone-900 transition-colors">GRADIENT</a>
+                <a href="#summary" class="hover:text-stone-900 transition-colors">SUMMARY</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ヒーロー -->
+    <header id="top" class="bg-stone-50 pt-40 pb-24">
+        <div class="max-w-5xl mx-auto px-6 text-center">
+            <p class="text-xs tracking-[0.3em] text-stone-400">RUST × WEBASSEMBLY</p>
+            <h1 class="mt-6 font-serif text-4xl md:text-6xl text-stone-800 tracking-[0.15em] leading-tight">
+                ブラウザで動く Rust
+            </h1>
+            <p class="mt-8 text-sm font-light leading-loose text-stone-500">
+                このページの計算は、JavaScript ではなく Rust で書かれています。<br class="hidden md:inline">
+                Rust を WebAssembly に変換して、ブラウザの中で実行しています。
+            </p>
+            <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-px bg-stone-200 max-w-md mx-auto">
+                <div class="bg-white w-full p-5">
+                    <p class="text-xs tracking-widest text-stone-400">画面・操作</p>
+                    <p class="mt-2 font-serif text-lg text-stone-800">JavaScript</p>
+                </div>
+                <div class="bg-white w-full p-5">
+                    <p class="text-xs tracking-widest text-stone-400">計算・判定</p>
+                    <p class="mt-2 font-serif text-lg text-stone-800">Rust</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-6 pb-24">
+
+        <!-- 01 Hello -->
+        <section id="hello" class="pt-24 scroll-mt-8">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">01</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">文字列を渡して、文字列を受け取る</h2>
+            </div>
+            <p class="mt-4 font-light leading-loose text-stone-500">
+                名前を Rust の関数 hello に渡すと、あいさつの文字列が返ってきます。
+                文字列の変換は wasm-bindgen が自動で行います。
+            </p>
+
+            <div class="mt-8 grid gap-8 md:grid-cols-2">
+                <!-- デモ -->
+                <div class="border border-stone-200 bg-white p-6">
+                    <p class="text-xs tracking-widest text-stone-400">DEMO</p>
+                    <div class="mt-4 flex gap-2">
+                        <input id="user-name" type="text" placeholder="Your Name"
+                            class="flex-1 min-w-0 border border-stone-300 px-4 py-2 text-sm focus:border-stone-800 focus:outline-none">
+                        <button id="helloBtn"
+                            class="bg-stone-800 px-5 py-2 text-xs tracking-widest text-white hover:bg-stone-600 transition-colors">HELLO</button>
+                    </div>
+                    <p id="result-hello" class="mt-6 min-h-[2rem] font-serif text-xl text-stone-800"></p>
+                </div>
+                <!-- コード -->
+                <pre class="overflow-x-auto bg-stone-900 p-6 font-mono text-xs leading-loose text-stone-300"><code><span class="text-stone-500">// src/lib.rs（Rust）</span>
+<span class="text-amber-200">#[wasm_bindgen]</span>
+<span class="text-amber-200">pub fn</span> hello(name: &amp;str) -&gt; String {
+    format!(<span class="text-emerald-300">"Hello, {}!"</span>, name)
+}
+
+<span class="text-stone-500">// public/js/app.js（JavaScript）</span>
+resultHello.innerText = hello(name)</code></pre>
+            </div>
+        </section>
+
+        <!-- 02 Add -->
+        <section id="add" class="pt-24 scroll-mt-8">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">02</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">数値を渡して、計算結果を受け取る</h2>
+            </div>
+            <p class="mt-4 font-light leading-loose text-stone-500">
+                2つの整数を Rust の関数 add に渡して、合計を受け取ります。
+                Rust の i32 は、JavaScript の number として扱えます。
+            </p>
+
+            <div class="mt-8 grid gap-8 md:grid-cols-2">
+                <div class="border border-stone-200 bg-white p-6">
+                    <p class="text-xs tracking-widest text-stone-400">DEMO</p>
+                    <div class="mt-4 flex items-center gap-2">
+                        <input id="number-1" type="number" placeholder="1"
+                            class="w-full min-w-0 border border-stone-300 px-4 py-2 text-sm focus:border-stone-800 focus:outline-none">
+                        <span class="text-stone-400">+</span>
+                        <input id="number-2" type="number" placeholder="2"
+                            class="w-full min-w-0 border border-stone-300 px-4 py-2 text-sm focus:border-stone-800 focus:outline-none">
+                        <button id="calculateBtn"
+                            class="bg-stone-800 px-5 py-2 text-xs tracking-widest text-white hover:bg-stone-600 transition-colors">=</button>
+                    </div>
+                    <p id="result-add" class="mt-6 min-h-[2rem] font-serif text-3xl text-stone-800"></p>
+                </div>
+                <pre class="overflow-x-auto bg-stone-900 p-6 font-mono text-xs leading-loose text-stone-300"><code><span class="text-stone-500">// src/lib.rs（Rust）</span>
+<span class="text-amber-200">#[wasm_bindgen]</span>
+<span class="text-amber-200">pub fn</span> add(a: i32, b: i32) -&gt; i32 {
+    a + b
+}
+
+<span class="text-stone-500">// public/js/app.js（JavaScript）</span>
+resultAdd.innerText = add(num1, num2)</code></pre>
+            </div>
+        </section>
+
+        <!-- 03 Contrast -->
+        <section id="contrast" class="pt-24 scroll-mt-8">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">03</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">コントラスト比チェッカー</h2>
+            </div>
+            <p class="mt-4 font-light leading-loose text-stone-500">
+                文字色と背景色を選ぶと、読みやすさを表す比率を Rust が計算します。
+                色を動かすと、結果がリアルタイムに変わります。
+            </p>
+
+            <div class="mt-8 grid gap-8 md:grid-cols-2">
+                <div class="border border-stone-200 bg-white p-6">
+                    <p class="text-xs tracking-widest text-stone-400">DEMO</p>
+                    <div class="mt-4 grid grid-cols-2 gap-4">
+                        <label class="text-xs tracking-widest text-stone-400">文字色
+                            <input type="color" id="fg-color" value="#333333"
+                                class="mt-2 block h-10 w-full cursor-pointer border border-stone-200">
+                        </label>
+                        <label class="text-xs tracking-widest text-stone-400">背景色
+                            <input type="color" id="bg-color" value="#ffffff"
+                                class="mt-2 block h-10 w-full cursor-pointer border border-stone-200">
+                        </label>
+                    </div>
+                    <div id="contrast-preview" class="mt-6 border border-stone-200 p-6 text-center font-serif text-xl">
+                        サンプルテキスト Sample
+                    </div>
+                    <p id="contrast-result" class="mt-4 text-center font-mono text-sm text-stone-800"></p>
+                </div>
+                <pre class="overflow-x-auto bg-stone-900 p-6 font-mono text-xs leading-loose text-stone-300"><code><span class="text-stone-500">// src/lib.rs（Rust）</span>
+<span class="text-amber-200">#[wasm_bindgen]</span>
+<span class="text-amber-200">pub fn</span> contrast_ratio(fg: &amp;str, bg: &amp;str)
+    -&gt; Result&lt;f64, String&gt; { ... }
+
+<span class="text-stone-500">// public/js/app.js（JavaScript）</span>
+<span class="text-amber-200">try</span> {
+    <span class="text-amber-200">const</span> ratio = contrast_ratio(fg, bg)
+    <span class="text-stone-500">// Err は例外として届く</span>
+} <span class="text-amber-200">catch</span> (e) { ... }</code></pre>
+            </div>
+
+            <div class="mt-8 overflow-hidden border border-stone-200 bg-white">
+                <table class="w-full text-sm font-light">
+                    <thead class="border-b border-stone-200 text-left text-xs tracking-widest text-stone-400">
+                        <tr>
+                            <th class="px-5 py-3 font-normal">判定</th>
+                            <th class="px-5 py-3 font-normal">比率</th>
+                            <th class="px-5 py-3 font-normal">目安</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-100 text-stone-600">
+                        <tr><td class="px-5 py-3 font-mono text-xs">AAA</td><td class="px-5 py-3">7.0 以上</td><td class="px-5 py-3">最も高い基準</td></tr>
+                        <tr><td class="px-5 py-3 font-mono text-xs">AA</td><td class="px-5 py-3">4.5 以上</td><td class="px-5 py-3">通常の文字の推奨基準</td></tr>
+                        <tr><td class="px-5 py-3 font-mono text-xs">AA Large</td><td class="px-5 py-3">3.0 以上</td><td class="px-5 py-3">大きな文字のみ可</td></tr>
+                        <tr><td class="px-5 py-3 font-mono text-xs">Fail</td><td class="px-5 py-3">3.0 未満</td><td class="px-5 py-3">基準を満たさない</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 04 Palette -->
+        <section id="palette" class="pt-24 scroll-mt-8">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">04</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">配色ジェネレーター</h2>
+            </div>
+            <p class="mt-4 font-light leading-loose text-stone-500">
+                基準になる色を選ぶと、Rust が色相を回転させて配色を作ります。
+                色をクリックすると、色コードをコピーできます。
+            </p>
+
+            <div class="mt-8 grid gap-8 md:grid-cols-2">
+                <div class="border border-stone-200 bg-white p-6">
+                    <p class="text-xs tracking-widest text-stone-400">DEMO</p>
+                    <div class="mt-4 grid grid-cols-2 gap-4">
+                        <label class="text-xs tracking-widest text-stone-400">基準色
+                            <input type="color" id="base-color" value="#3b82f6"
+                                class="mt-2 block h-10 w-full cursor-pointer border border-stone-200">
+                        </label>
+                        <label class="text-xs tracking-widest text-stone-400">配色の種類
+                            <select id="scheme"
+                                class="mt-2 block h-10 w-full border border-stone-200 bg-white px-2 text-sm text-stone-700">
+                                <option value="analogous">類似色</option>
+                                <option value="complementary">補色</option>
+                                <option value="triadic">トライアド</option>
+                                <option value="shades">明度の段階</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="palette-result" class="mt-6 flex h-28 overflow-hidden border border-stone-200"></div>
+                    <p id="palette-message" class="mt-3 min-h-[1.5rem] text-center font-mono text-xs text-stone-500"></p>
+                </div>
+                <pre class="overflow-x-auto bg-stone-900 p-6 font-mono text-xs leading-loose text-stone-300"><code><span class="text-stone-500">// src/lib.rs（Rust）</span>
+<span class="text-amber-200">#[wasm_bindgen]</span>
+<span class="text-amber-200">pub fn</span> palette(base: &amp;str, scheme: &amp;str)
+    -&gt; Result&lt;Vec&lt;String&gt;, String&gt; { ... }
+
+<span class="text-stone-500">// public/js/app.js（JavaScript）</span>
+<span class="text-amber-200">const</span> colors = palette(base, scheme)
+<span class="text-stone-500">// ["#3b82f6", "#f6b83b", ...]</span></code></pre>
+            </div>
+
+            <div class="mt-8 overflow-hidden border border-stone-200 bg-white">
+                <table class="w-full text-sm font-light">
+                    <thead class="border-b border-stone-200 text-left text-xs tracking-widest text-stone-400">
+                        <tr>
+                            <th class="px-5 py-3 font-normal">種類</th>
+                            <th class="px-5 py-3 font-normal">作り方</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-100 text-stone-600">
+                        <tr><td class="px-5 py-3">類似色</td><td class="px-5 py-3">色相を ±30°、±60° ずらす（なじみやすい）</td></tr>
+                        <tr><td class="px-5 py-3">補色</td><td class="px-5 py-3">色相を 180° 回す（強く目立つ）</td></tr>
+                        <tr><td class="px-5 py-3">トライアド</td><td class="px-5 py-3">色相を 120° ずつ回す（バランスがよい）</td></tr>
+                        <tr><td class="px-5 py-3">明度の段階</td><td class="px-5 py-3">色相はそのまま、明るさだけを変える</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 05 Gradient -->
+        <section id="gradient" class="pt-24 scroll-mt-8">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">05</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">グラデーション作成</h2>
+            </div>
+            <p class="mt-4 font-light leading-loose text-stone-500">
+                2色を選ぶと、Rust が間の色を計算して、なめらかなグラデーションを作ります。
+                計算方法を2つ並べているので、中間の色の違いを見比べてください。
+            </p>
+
+            <div class="mt-8 grid gap-8 md:grid-cols-2">
+                <div class="border border-stone-200 bg-white p-6">
+                    <p class="text-xs tracking-widest text-stone-400">DEMO</p>
+                    <div class="mt-4 grid grid-cols-3 gap-4">
+                        <label class="text-xs tracking-widest text-stone-400">開始色
+                            <input type="color" id="grad-from" value="#2563eb"
+                                class="mt-2 block h-10 w-full cursor-pointer border border-stone-200">
+                        </label>
+                        <label class="text-xs tracking-widest text-stone-400">終了色
+                            <input type="color" id="grad-to" value="#facc15"
+                                class="mt-2 block h-10 w-full cursor-pointer border border-stone-200">
+                        </label>
+                        <label class="text-xs tracking-widest text-stone-400">色数
+                            <input type="number" id="grad-steps" value="9" min="2" max="100"
+                                class="mt-2 block h-10 w-full border border-stone-200 px-2 text-sm text-stone-700">
+                        </label>
+                    </div>
+                    <p class="mt-6 text-xs tracking-widest text-stone-400">sRGB のまま計算</p>
+                    <div id="grad-srgb" class="mt-2 h-12 border border-stone-200"></div>
+                    <p class="mt-4 text-xs tracking-widest text-stone-400">光の強さで計算（linear）</p>
+                    <div id="grad-linear" class="mt-2 h-12 border border-stone-200"></div>
+                    <pre id="grad-css" class="mt-4 overflow-x-auto bg-stone-50 p-3 font-mono text-xs text-stone-600"></pre>
+                    <p id="grad-message" class="mt-2 min-h-[1.5rem] text-center font-mono text-xs text-stone-500"></p>
+                </div>
+                <pre class="overflow-x-auto bg-stone-900 p-6 font-mono text-xs leading-loose text-stone-300"><code><span class="text-stone-500">// src/lib.rs（Rust）</span>
+<span class="text-amber-200">#[wasm_bindgen]</span>
+<span class="text-amber-200">pub fn</span> gradient(from: &amp;str, to: &amp;str,
+    steps: u32, mode: &amp;str)
+    -&gt; Result&lt;Vec&lt;String&gt;, String&gt; { ... }
+
+<span class="text-stone-500">// public/js/app.js（JavaScript）</span>
+<span class="text-amber-200">const</span> colors = gradient(from, to, 9, <span class="text-emerald-300">"linear"</span>)
+el.style.background =
+    `linear-gradient(90deg, ${colors.join(", ")})`</code></pre>
+            </div>
+
+            <div class="mt-8 overflow-hidden border border-stone-200 bg-white">
+                <table class="w-full text-sm font-light">
+                    <thead class="border-b border-stone-200 text-left text-xs tracking-widest text-stone-400">
+                        <tr>
+                            <th class="px-5 py-3 font-normal">mode</th>
+                            <th class="px-5 py-3 font-normal">計算方法</th>
+                            <th class="px-5 py-3 font-normal">特徴</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-100 text-stone-600">
+                        <tr><td class="px-5 py-3 font-mono text-xs">srgb</td><td class="px-5 py-3">色コードの数値をそのまま補間</td><td class="px-5 py-3">中間が暗くにごりやすい</td></tr>
+                        <tr><td class="px-5 py-3 font-mono text-xs">linear</td><td class="px-5 py-3">光の強さに直して補間し、戻す</td><td class="px-5 py-3">中間が明るく自然</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- まとめ -->
+        <section id="summary" class="pt-24 scroll-mt-8">
+            <div class="flex items-baseline gap-4">
+                <span class="font-serif text-4xl text-stone-300">06</span>
+                <h2 class="font-serif text-xl text-stone-800 tracking-widest">仕組みのまとめ</h2>
+            </div>
+            <div class="mt-8 grid gap-px bg-stone-200 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="bg-white p-6">
+                    <p class="text-xs tracking-widest text-stone-400">WRITE</p>
+                    <p class="mt-3 font-serif text-lg text-stone-800">書く</p>
+                    <p class="mt-3 font-mono text-xs leading-loose text-stone-500">src/lib.rs<br>#[wasm_bindgen]</p>
+                </div>
+                <div class="bg-white p-6">
+                    <p class="text-xs tracking-widest text-stone-400">BUILD</p>
+                    <p class="mt-3 font-serif text-lg text-stone-800">変換する</p>
+                    <p class="mt-3 font-mono text-xs leading-loose text-stone-500">npm run build<br>wasm-pack</p>
+                </div>
+                <div class="bg-white p-6">
+                    <p class="text-xs tracking-widest text-stone-400">LOAD</p>
+                    <p class="mt-3 font-serif text-lg text-stone-800">読み込む</p>
+                    <p class="mt-3 font-mono text-xs leading-loose text-stone-500">import init<br>await init()</p>
+                </div>
+                <div class="bg-white p-6">
+                    <p class="text-xs tracking-widest text-stone-400">CALL</p>
+                    <p class="mt-3 font-serif text-lg text-stone-800">呼び出す</p>
+                    <p class="mt-3 font-mono text-xs leading-loose text-stone-500">hello()<br>add()<br>contrast_ratio()</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-stone-900 py-10 text-center">
+        <p class="text-xs tracking-widest text-stone-500">Rust × WebAssembly Sample</p>
+    </footer>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,45 @@
+# voice-demo の設定ファイル
+# 書かなかった項目は、既定値が使われます。コマンドラインの引数は、この設定より優先されます。
+
+[server]
+# 待ち受けるアドレス
+addr = "127.0.0.1:3000"
+# アップロードできる最大サイズ（MB）
+max_upload_mb = 100
+# 画面（HTML と JS）を置くフォルダ
+public = "public"
+
+[stt]
+# 同時に実行する推論の数（超えた分は順番待ち）
+concurrency = 1
+
+[stt.model]
+# models/ggml-<name>.bin を読み込みます（tiny 約75MB、small 約466MB）
+name = "small"
+dir = "models"
+# ファイルを直接指定する場合（name と dir より優先）
+# path = "models/ggml-small.bin"
+
+[stt.transcribe]
+# 言語コード（ja、en など）。auto で自動判定
+language = "ja"
+threads = 4
+# ビームサーチの幅（1 は Greedy で最速）
+beam = 1
+
+[tts]
+# 画面から合成した音声の保存先
+out_dir = "output"
+
+[tts.engine]
+# VOICEVOX 互換エンジンのアドレス（AivisSpeech は 10101、VOICEVOX は 50021 が既定）
+base_url = "http://192.168.1.51:10101"
+timeout_secs = 60
+
+[tts.voice]
+# 声のID。`cargo run -- speakers` で一覧を表示して選びます
+speaker = 888753760  # まお（ノーマル）
+speed = 1.0       # 話す速さ
+pitch = 0.0       # 声の高さ
+intonation = 1.0  # 抑揚
+volume = 1.0      # 音量

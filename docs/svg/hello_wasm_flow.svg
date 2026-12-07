@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 140" width="760" height="140"><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1,1 L8,5 L1,9" fill="none" stroke="#475569" stroke-width="1.5"/></marker></defs>
+<rect x="20" y="40" width="150" height="60" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/><text x="95" y="75" text-anchor="middle" font-size="16" fill="#1f2937" font-family="Helvetica, Arial, sans-serif">lib.rs を書く</text>
+<line x1="170" y1="70" x2="205" y2="70" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="205" y="40" width="150" height="60" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/><text x="280" y="75" text-anchor="middle" font-size="16" fill="#1f2937" font-family="Helvetica, Arial, sans-serif">npm run build</text>
+<line x1="355" y1="70" x2="390" y2="70" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="390" y="40" width="150" height="60" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/><text x="465" y="75" text-anchor="middle" font-size="16" fill="#1f2937" font-family="Helvetica, Arial, sans-serif">pkg を生成</text>
+<line x1="540" y1="70" x2="575" y2="70" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="575" y="40" width="150" height="60" rx="10" fill="#ffedd5" stroke="#f97316" stroke-width="1.5"/><text x="650" y="75" text-anchor="middle" font-size="16" fill="#1f2937" font-family="Helvetica, Arial, sans-serif">HTML と JS で表示</text>
+</svg>

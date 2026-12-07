@@ -1,0 +1,8 @@
+{
+  "name": "hello",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "wasm-pack build --target web --out-dir ./public/pkg",
+    "start": "npx http-server public -p 8080 -c-1"
+  }
+}

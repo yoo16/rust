@@ -1,0 +1,27 @@
+[package]
+name = "voice-server"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "voice"
+path = "src/main.rs"
+
+[dependencies]
+stt-core = { path = "../stt-core" }
+tts-core = { path = "../tts-core" }
+anyhow.workspace = true
+axum.workspace = true
+clap.workspace = true
+serde.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tower-http.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+async-trait.workspace = true
+hound.workspace = true
+http-body-util.workspace = true
+tower.workspace = true
+serde_json.workspace = true

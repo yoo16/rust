@@ -1,0 +1,11 @@
+[package]
+name = "stt-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+hound.workspace = true
+serde.workspace = true
+tempfile.workspace = true
+whisper-rs.workspace = true

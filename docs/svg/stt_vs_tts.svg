@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" width="760" height="250"><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1,1 L8,5 L1,9" fill="none" stroke="#475569" stroke-width="1.5"/></marker></defs>
+<text x="20" y="26" font-size="14" fill="#475569" font-family="Helvetica, Arial, sans-serif">STT（Speech to Text）</text>
+<rect x="20" y="40" width="170" height="70" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/><text x="105" y="80" text-anchor="middle" font-size="16" fill="#1f2937" font-family="Helvetica, Arial, sans-serif">音声</text>
+<line x1="190" y1="75" x2="280" y2="75" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="280" y="40" width="200" height="70" rx="10" fill="#ffedd5" stroke="#f97316" stroke-width="1.5"/><text x="380" y="71" text-anchor="middle" font-size="16" fill="#1f2937" font-family="Helvetica, Arial, sans-serif">Rust サーバー</text><text x="380" y="92" text-anchor="middle" font-size="13" fill="#475569" font-family="Helvetica, Arial, sans-serif">whisper-rs</text>
+<line x1="480" y1="75" x2="570" y2="75" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="570" y="40" width="170" height="70" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/><text x="655" y="80" text-anchor="middle" font-size="16" fill="#1f2937" font-family="Helvetica, Arial, sans-serif">文字</text>
+<text x="20" y="151" font-size="14" fill="#475569" font-family="Helvetica, Arial, sans-serif">TTS（Text to Speech）</text>
+<rect x="20" y="165" width="170" height="70" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/><text x="105" y="205" text-anchor="middle" font-size="16" fill="#1f2937" font-family="Helvetica, Arial, sans-serif">文字</text>
+<line x1="190" y1="200" x2="280" y2="200" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="280" y="165" width="200" height="70" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/><text x="380" y="196" text-anchor="middle" font-size="16" fill="#1f2937" font-family="Helvetica, Arial, sans-serif">ElevenLabs</text><text x="380" y="217" text-anchor="middle" font-size="13" fill="#475569" font-family="Helvetica, Arial, sans-serif">クラウド</text>
+<line x1="480" y1="200" x2="570" y2="200" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="570" y="165" width="170" height="70" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/><text x="655" y="205" text-anchor="middle" font-size="16" fill="#1f2937" font-family="Helvetica, Arial, sans-serif">音声</text>
+</svg>
